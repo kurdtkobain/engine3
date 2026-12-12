@@ -5,6 +5,8 @@
 
 #include "ProcessHeap.h"
 
+#ifndef PLATFORM_WIN
+
 ProcessHeap::ProcessHeap() {
 	heapBase = mmapManager->createHeapBase(0);
 
@@ -18,3 +20,5 @@ ProcessHeap::~ProcessHeap() {
 void ProcessHeap::select() {
 	mmapManager->selectHeap(heapID);
 }
+
+#endif // PLATFORM_WIN

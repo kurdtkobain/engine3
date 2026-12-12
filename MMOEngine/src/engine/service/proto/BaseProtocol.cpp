@@ -5,6 +5,10 @@
 
 #include <zlib.h>
 
+#ifdef PLATFORM_WIN
+#include <malloc.h>
+#endif
+
 #include "BaseProtocol.h"
 
 #include "engine/core/Core.h"

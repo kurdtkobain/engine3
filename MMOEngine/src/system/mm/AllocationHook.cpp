@@ -18,6 +18,7 @@ extern "C" malloc_zone_t **malloc_zones;
 extern "C" unsigned malloc_num_zones_allocated;
 
 #else
+#ifndef PLATFORM_WIN
 extern "C" void (*__free_hook)(void *__ptr, const void *);
 extern "C" void *(*__malloc_hook)(size_t __size, const void *);
 extern "C" void *(*__realloc_hook)(void *__ptr, size_t __size, const void *);
@@ -25,6 +26,7 @@ extern "C" void *(*__realloc_hook)(void *__ptr, size_t __size, const void *);
 void (*__saved_free_hook)(void *__ptr, const void *) = 0;
 void *(*__saved_malloc_hook)(size_t __size, const void *) = 0;
 void *(*__saved_realloc_hook)(void *__ptr, size_t __size, const void *) = 0;
+#endif // PLATFORM_WIN
 
 #endif
 

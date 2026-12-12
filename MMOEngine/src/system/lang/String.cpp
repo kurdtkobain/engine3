@@ -9,6 +9,7 @@
 #include "Long.h"
 
 #include <regex>
+#include <sstream>
 
 constexpr uint32 StringHashCodeTable::crctable[];
 

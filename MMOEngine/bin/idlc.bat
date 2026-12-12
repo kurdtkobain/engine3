@@ -1,2 +1,2 @@
 @echo off
-java -classpath d:\programming\projects\SwgEmu\swgemu\MMOEngine\bin\idlc.jar org.sr.idlc.compiler.Compiler %*
+java -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -Xmx128M -classpath "%~dp0..\lib\idlc.jar" org.sr.idlc.compiler.Compiler %*

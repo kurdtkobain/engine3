@@ -730,7 +730,7 @@ void printStatistics(StringBuffer& msg4, M& ordered, bool demangle) {
 		String taskName = name;
 
 		if (demangle) {
-#if GCC_VERSION >= 40100
+#if GCC_VERSION >= 40100 && !defined(PLATFORM_WIN)
 			int stat;
 			char* demangled = abi::__cxa_demangle(taskName.toCharArray(), 0, 0, &stat);
 

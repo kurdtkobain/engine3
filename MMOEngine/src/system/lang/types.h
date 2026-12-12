@@ -6,8 +6,9 @@
 
 #include "system/platform.h"
 
-#if GCC_VERSION >= 40100
 #include <typeinfo>
+
+#if GCC_VERSION >= 40100 && !defined(PLATFORM_WIN)
 #include <cxxabi.h>
 #endif
 
@@ -91,7 +92,7 @@ public:
 	static String getClassName(const T* val, bool withNamespace = false) {
 		const char* name = typeid(*val).name();
 
-#if GCC_VERSION >= 40100
+#if GCC_VERSION >= 40100 && !defined(PLATFORM_WIN)
 		int stat;
 		char* demangled = abi::__cxa_demangle(name, 0, 0, &stat);
 

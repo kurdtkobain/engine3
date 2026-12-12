@@ -326,7 +326,8 @@ namespace sys {
 
 			char tz[32];
 
-			strftime(tz, sizeof(tz), "%z", &t);
+			if (strftime(tz, sizeof(tz), "%z", &t) == 0)
+				tz[0] = '\0';
 
 			snprintf(&buf[strlen(buf)], len, "%s", tz);
 

@@ -21,6 +21,10 @@ using namespace StackTraceNs;
 StackTrace::StackTrace() {
 	#ifdef PLATFORM_UNIX
 		count = backtrace(symbols, maxSize);
+	#elif defined PLATFORM_WIN
+		count = (int) CaptureStackBackTrace(0, maxSize, symbols, nullptr);
+	#else
+		count = 0;
 	#endif
 }
 

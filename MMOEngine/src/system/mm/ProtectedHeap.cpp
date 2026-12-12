@@ -5,6 +5,8 @@
 
 #include "ProtectedHeap.h"
 
+#ifndef PLATFORM_WIN
+
 ProtectedHeap::ProtectedHeap() {
 	offset = (off_t) mmapManager->getKernelHeapBase();
 
@@ -28,3 +30,5 @@ void ProtectedHeap::unprotect() {
 	else
 		protectionLevel++;
 }
+
+#endif // PLATFORM_WIN

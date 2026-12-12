@@ -259,7 +259,8 @@ namespace sys {
 
 			char tz[32];
 
-			strftime(tz, sizeof(tz), "%z", &t);
+			if (strftime(tz, sizeof(tz), "%z", &t) == 0)
+				tz[0] = '\0';
 
 			snprintf(&buf[ret + ret2], len, "%s", tz);
 
@@ -312,7 +313,21 @@ namespace sys {
 
 			// Parse ISO 8601 basic format: "2025-10-03T10:25:30" (with optional Z or timezone)
 			// Note: This handles the basic format, not all ISO 8601 variations
+#ifndef PLATFORM_WIN
 			char* result = strptime(str, "%Y-%m-%dT%H:%M:%S", &tm);
+#else
+			// strptime is not available in the MSVC CRT
+			char* result = nullptr;
+			int parsed = sscanf_s(str, "%d-%d-%dT%d:%d:%d",
+					&tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+					&tm.tm_hour, &tm.tm_min, &tm.tm_sec);
+
+			if (parsed == 6) {
+				tm.tm_year -= 1900;
+				tm.tm_mon -= 1;
+				result = const_cast<char*>(str);
+			}
+#endif
 
 			if (result == nullptr) {
 				// Failed to parse, return epoch

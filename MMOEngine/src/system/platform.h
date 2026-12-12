@@ -5,7 +5,9 @@
 
 #pragma once
 
+#ifndef E3_USE_MOODYCAMEL_QUEUE
 #include <boost/lockfree/queue.hpp>
+#endif
 
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(__WIN32__)
 	#define PLATFORM_WIN
@@ -25,13 +27,17 @@
 	#define PLATFORM_UNIX
 #endif
 
-#if defined(__x86_64__) || defined(__aarch64__)
+#if defined(__x86_64__) || defined(__aarch64__) || defined(_M_X64) || defined(_M_ARM64)
 #define PLATFORM_64
 #else
 #define PLATFORM_32
 #endif
 
+#if defined(__GNUC__)
 #define GCC_VERSION (__GNUC__ * 10000 + __GNUC_MINOR__ * 100 + __GNUC_PATCHLEVEL__)
+#else
+#define GCC_VERSION 0
+#endif
 
 #ifdef _MSC_VER
 #pragma warning (disable : 4018)
@@ -71,12 +77,22 @@
 #else
 #include <winsock2.h>
 #include <windows.h>
+#include <process.h>
+#include <sys/types.h>
+
+#ifndef SHUT_RD
+#define SHUT_RD SD_RECEIVE
+#define SHUT_WR SD_SEND
+#define SHUT_RDWR SD_BOTH
+#endif
 
 #pragma comment( lib, "ws2_32.lib")
 #endif
 
+#include <atomic>
 #include <ctime>
 #include <cstddef>
+#include <cstdint>
 #include <cctype>
 #include <cstring>
 #include <cstdlib>
@@ -100,17 +116,18 @@ extern "C" int isinf (double);
 
 #ifdef PLATFORM_WIN
 #include <float.h>
+#ifndef __clang__
+// clang-cl provides C99 isnan/isinf through <cmath>; defining the macros would
+// break qualified uses such as std::isnan.
 #define isnan(X) _isnan(X)
 #define isinf(x) (!_finite(x) && !_isnan(x))
 #endif
-
-#if GCC_VERSION >= 40100
-#define WMB() __sync_synchronize()
-#define COMPILER_BARRIER() __asm__ __volatile__ ("" ::: "memory");
-#else
-#define WMB()
-#define COMPILER_BARRIER()
 #endif
+
+// C++11 atomics are supported by every compiler we build with, including
+// clang-cl on Windows, so the barriers no longer depend on GCC_VERSION.
+#define WMB() std::atomic_thread_fence(std::memory_order_seq_cst)
+#define COMPILER_BARRIER() std::atomic_signal_fence(std::memory_order_seq_cst)
 
 #ifdef __clang__
 #define E3_CLANG_COMPILER

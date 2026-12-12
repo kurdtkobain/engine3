@@ -12,7 +12,9 @@
 
 #include <cerrno>
 
+#ifndef PLATFORM_WIN
 #include <libgen.h>
+#endif
 
 #include "File.h"
 
@@ -20,6 +22,50 @@
 #include "system/thread/Locker.h"
 
 #include <mutex>
+
+#ifdef PLATFORM_WIN
+// libgen.h is not available with the MSVC CRT
+static char* e3_basename(char* path) {
+	if (path == nullptr || *path == '\0')
+		return path;
+
+	char* base = path;
+	for (char* p = path; *p; ++p) {
+		if (*p == '/' || *p == '\\')
+			base = p + 1;
+	}
+
+	return base;
+}
+
+static char* e3_dirname(char* path) {
+	if (path == nullptr || *path == '\0')
+		return path;
+
+	char* last = nullptr;
+	for (char* p = path; *p; ++p) {
+		if (*p == '/' || *p == '\\')
+			last = p;
+	}
+
+	if (last == nullptr)
+		return const_cast<char*>(".");
+
+	if (last == path) {
+		*(last + 1) = '\0';
+		return path;
+	}
+
+	// preserve the separator of a drive root, e.g. "C:/foo" -> "C:/"
+	if (last == path + 2 && path[1] == ':') {
+		*(last + 1) = '\0';
+		return path;
+	}
+
+	*last = '\0';
+	return path;
+}
+#endif
 
 File::File(const String& pathname) {
 	name = pathname;
@@ -156,7 +202,11 @@ bool File::mkpath(const String& path, int permissions) {
 	char* sp;
 	bool status = true;
 
+#ifdef PLATFORM_WIN
+	char* copypath = _strdup(path.toCharArray());
+#else
 	char* copypath = strdup(path.toCharArray());
+#endif
 
 	pp = copypath;
 	while (status && (sp = strchr(pp, '/')) != 0) {
@@ -187,7 +237,11 @@ const String File::getBaseName() const {
 
 	String copypath = name;
 	String result;
+#ifdef PLATFORM_WIN
+	auto filename = e3_basename(copypath.begin());
+#else
 	auto filename = ::basename(copypath.begin());
+#endif
 
 	if (filename != nullptr) {
 		result = String(filename);
@@ -202,7 +256,11 @@ const String File::getDirName() const {
 
 	String copypath = name;
 	String result;
+#ifdef PLATFORM_WIN
+	auto dirname = e3_dirname(copypath.begin());
+#else
 	auto dirname = ::dirname(copypath.begin());
+#endif
 
 	if (dirname != nullptr) {
 		result = String(dirname);

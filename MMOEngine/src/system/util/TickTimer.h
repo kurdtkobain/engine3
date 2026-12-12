@@ -6,13 +6,16 @@
 #ifndef TICKTIMER_H_
 #define TICKTIMER_H_
 
-#include <sys/times.h>
-
 #include "system/platform.h"
+
+#ifndef PLATFORM_WIN
+#include <sys/times.h>
+#endif
 
 namespace sys {
   namespace util {
 
+#ifndef PLATFORM_WIN
     class TickTimer {
     	struct tms startTicks;
     	struct tms elapsedTicks;
@@ -65,6 +68,8 @@ namespace sys {
     	}
 
     };
+
+#endif // PLATFORM_WIN
 
   } // namespace util
 } // namespace sys

@@ -33,7 +33,11 @@ namespace BDBNS {
 
 	void thread_id_bdb (DB_ENV *env, pid_t *pid, db_threadid_t *tid) {
 		if (pid) {
+#ifdef PLATFORM_WIN
+			*pid = _getpid();
+#else
 			*pid = getpid();
+#endif
 		}
 
 		if (tid) {

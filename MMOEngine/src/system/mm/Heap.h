@@ -10,6 +10,8 @@
 
 #include "Allocator.h"
 
+#ifndef PLATFORM_WIN
+
 namespace sys {
   namespace mm {
 
@@ -51,6 +53,8 @@ namespace sys {
 
 } // namespace mm
 } // namespace sys
+
+#endif // PLATFORM_WIN
 
 using namespace sys::mm;
 

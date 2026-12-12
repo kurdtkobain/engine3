@@ -7,6 +7,7 @@
 #define BASECLIENT_H_
 
 #include "system/lang.h"
+#include "system/util/ConcurrentQueue.h"
 
 #include "engine/service/DatagramServiceClient.h"
 #include "engine/service/DatagramServiceThread.h"
@@ -64,7 +65,7 @@ namespace engine {
 
 		Vector<BasePacket*> sendBuffer;
 #ifdef LOCKFREE_BCLIENT_BUFFERS
-		typedef boost::lockfree::queue<BasePacket*, boost::lockfree::fixed_sized<false> > packet_buffer_t;
+		typedef sys::util::ConcurrentQueue<BasePacket*> packet_buffer_t;
 
 		packet_buffer_t* sendLockFreeBuffer;
 #else

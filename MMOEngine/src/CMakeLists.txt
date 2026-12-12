@@ -39,11 +39,15 @@ else ()
 			${DB_LIBRARIES}
 			${LUA_LIBRARIES}
 			${ZLIB_LIBRARIES}
-			Threads::Threads
+			${PTHREAD_LIB_LINK}
 			#${MYSQL_CLIENT_LIBS}
 			${CMAKE_DL_LIBS}
 			${OPENSSL_LIBRARIES}
 			)
+
+	if(WIN32)
+		target_link_libraries(engine3 ws2_32)
+	endif()
 
 	# Install headers and library
 	install(TARGETS engine3 DESTINATION lib)
@@ -56,7 +60,11 @@ else ()
 		FILES_MATCHING PATTERN "*.idl")
 
 	# Install idlc
-	install(PROGRAMS ../bin/idlc DESTINATION bin)
+	if(WIN32)
+		install(PROGRAMS ../bin/idlc.bat DESTINATION bin)
+	else()
+		install(PROGRAMS ../bin/idlc DESTINATION bin)
+	endif()
 	install(FILES ../lib/idlc.jar DESTINATION lib)
 endif ()
 
@@ -77,7 +85,7 @@ add_custom_target(engine3rebuild-idl
 
 add_dependencies(engine3 engine3idl)
 
-if (ENGINE_TYPE EQUAL 2 AND NOT APPLE AND NOT (ENABLE_ASAN OR ENABLE_TSAN OR ENABLE_UBSAN))
+if (ENGINE_TYPE EQUAL 2 AND NOT APPLE AND NOT WIN32 AND NOT (ENABLE_ASAN OR ENABLE_TSAN OR ENABLE_UBSAN))
 	add_custom_command(
 		TARGET engine3 POST_BUILD
 		COMMAND strip --strip-debug lib/unix/libengine3.a
@@ -85,26 +93,26 @@ if (ENGINE_TYPE EQUAL 2 AND NOT APPLE AND NOT (ENABLE_ASAN OR ENABLE_TSAN OR ENA
 		VERBATIM)
 endif ()
 
-if (ENABLE_ASAN)
+if (ENABLE_ASAN AND NOT WIN32)
 	add_custom_command(
 		TARGET engine3 POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy
 		$<TARGET_FILE:engine3>
 		${CMAKE_CURRENT_SOURCE_DIR}/../lib/unix/libengine3-asan.a)
-endif (ENABLE_ASAN)
+endif ()
 
-if (ENABLE_TSAN)
+if (ENABLE_TSAN AND NOT WIN32)
 	add_custom_command(
 		TARGET engine3 POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy
 		$<TARGET_FILE:engine3>
 		${CMAKE_CURRENT_SOURCE_DIR}/../lib/unix/libengine3-tsan.a)
-endif (ENABLE_TSAN)
+endif ()
 
-if (ENABLE_UBSAN)
+if (ENABLE_UBSAN AND NOT WIN32)
 	add_custom_command(
 		TARGET engine3 POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy
 		$<TARGET_FILE:engine3>
 		${CMAKE_CURRENT_SOURCE_DIR}/../lib/unix/libengine3-ubsan.a)
-endif (ENABLE_UBSAN)
+endif ()

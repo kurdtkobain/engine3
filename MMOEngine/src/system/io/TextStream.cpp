@@ -79,7 +79,7 @@ void TextStream::print(int64 val) {
 		TextStreamDetail::fprintf(outStream, "%lld", val);
 #else
 	if (doHex())
-		TextStreamDetail::fprintf(outStream, "%I64dx", val);
+		TextStreamDetail::fprintf(outStream, "%I64x", val);
 	else
 		TextStreamDetail::fprintf(outStream, "%I64d", val);
 #endif
@@ -93,7 +93,7 @@ void TextStream::print(uint64 val) {
 		TextStreamDetail::fprintf(outStream, "%llu", val);
 #else
 	if (doHex())
-		TextStreamDetail::fprintf(outStream, "%I64ux", val);
+		TextStreamDetail::fprintf(outStream, "%I64x", val);
 	else
 		TextStreamDetail::fprintf(outStream, "%I64u", val);
 #endif

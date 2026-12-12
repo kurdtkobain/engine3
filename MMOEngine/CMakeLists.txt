@@ -1,9 +1,31 @@
 # Copyright (C) 2007-2019 SWGEmu
 # See file COPYING for copying conditions.
 
-cmake_minimum_required(VERSION 3.1.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20.0 FATAL_ERROR)
 
 project(engine3 CXX C)
+
+# Windows builds are supported with clang-cl (clang in MSVC compatibility mode) and vcpkg.
+if(WIN32)
+	if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR NOT MSVC)
+		message(FATAL_ERROR "Windows builds require clang-cl (clang in MSVC compatibility mode).")
+	endif()
+
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
+	# The engine predates modern MSVC headers; keep the Windows headers from defining
+	# min/max macros and silence the CRT deprecation warnings for POSIX-style functions.
+	add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+
+	# /bigobj is required for the heavily templated translation units,
+	# /utf-8 so that source files are read as UTF-8, /Zc:__cplusplus so that
+	# __cplusplus reports the real standard instead of 199711L.
+	add_compile_options(/bigobj /utf-8 /Zc:__cplusplus)
+
+	# idlc emits hash enums (negative int constants) used as case labels on
+	# uint32 switch values; clang treats that narrowing as an error.
+	add_compile_options(/clang:-Wno-c++11-narrowing)
+endif()
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -19,6 +41,7 @@ option(ENABLE_NATIVE "Enables -march=native compiler option" ON)
 option(ENABLE_ODB_REFERENCES "Enables ODB_REFERENCES define" ON)
 option(ENABLE_LOCKFREE_BCLIENT_BUFFERS "Enables lock free base client buffers, requires boost thread" OFF)
 option(ENABLE_OMIT_FRAMEPOINTER "Enables -fno-omit-frame-pointer compiler option" ON)
+option(USE_MOODYCAMEL_QUEUE "Use the vendored moodycamel queue instead of Boost.Lockfree" OFF)
 
 # Set cmake find moudles path
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/build/cmake/Modules/")
@@ -35,7 +58,13 @@ include_directories(${LUA_INCLUDE_DIR})
 #find_package(MySql REQUIRED)
 
 # Find berkeley includes
-find_package(Berkeley REQUIRED)
+if(WIN32)
+	# Berkeley DB 5.3 is built from source on Windows (see BerkeleyDB53.cmake)
+	include(BerkeleyDB53)
+	message(STATUS "Berkeley DB 5.3 will be built from source, headers at ${DB_INCLUDE_DIR}")
+else()
+	find_package(Berkeley REQUIRED)
+endif()
 include_directories(${DB_INCLUDE_DIR})
 
 find_package(OpenSSL REQUIRED)
@@ -46,9 +75,16 @@ include_directories(${ZLIB_INCLUDE_DIRS})
 
 find_package(Java 1.5 COMPONENTS Runtime REQUIRED)
 
-set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
-set(THREADS_PREFER_PTHREAD_FLAG TRUE)
-find_package(Threads REQUIRED)
+if(WIN32)
+	# PThreads4W provides the pthreads API on Windows (vcpkg port: pthreads)
+	find_package(PThreads4W CONFIG REQUIRED)
+	set(PTHREAD_LIB_LINK PThreads4W::PThreads4W_CXXEXC)
+else()
+	set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
+	set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+	find_package(Threads REQUIRED)
+	set(PTHREAD_LIB_LINK Threads::Threads)
+endif()
 
 find_program(CCACHE_FOUND ccache)
 
@@ -65,14 +101,19 @@ if (ENABLE_ODB_REFERENCES)
 	add_definitions(-DODB_REFERENCES)
 endif()
 
-find_package(Boost REQUIRED COMPONENTS thread)
+if (USE_MOODYCAMEL_QUEUE)
+	message(STATUS "Using moodycamel concurrent queue")
+	add_definitions(-DE3_USE_MOODYCAMEL_QUEUE)
+else()
+	find_package(Boost REQUIRED)
+
+	if(Boost_FOUND)
+		include_directories(${Boost_INCLUDE_DIRS})
+	endif()
+endif()
 
 if (ENABLE_LOCKFREE_BCLIENT_BUFFERS)
 	add_definitions(-DLOCKFREE_BCLIENT_BUFFERS)
-endif()
-
-if(Boost_FOUND)
-	include_directories(${Boost_INCLUDE_DIRS})
 endif()
 
 function(check_working_cxx_atomics varname)
@@ -94,13 +135,13 @@ endfunction(check_working_cxx_atomics)
 
 check_working_cxx_atomics(HAVE_CXX_ATOMICS_WITHOUT_LIB)
 
-if (NOT HAVE_CXX_ATOMICS_WITHOUT_LIB)
+if (NOT HAVE_CXX_ATOMICS_WITHOUT_LIB AND NOT WIN32)
 	find_package(GccAtomic REQUIRED)
 endif()
 
 add_definitions(-DDEFAULT_DYNAMIC_CAST)
 
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if (NOT MSVC AND (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
     # Define global build gcc compatible flags to check and add if available
     set(GCCEXTRAFLAGS -Wall
 	-Wextra
@@ -173,11 +214,20 @@ else ()
 	message(STATUS "Building private engine")
 endif ()
 
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/unix")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/unix")
+if(WIN32)
+	set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/win32")
+	set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/win32")
+else()
+	set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/unix")
+	set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib/unix")
+endif()
 
 add_subdirectory(src)
-add_subdirectory(src/testsuite3)
+
+option(BUILD_TESTSUITE3 "Build the engine3 test suite" ON)
+if(BUILD_TESTSUITE3 AND NOT WIN32)
+	add_subdirectory(src/testsuite3)
+endif()
 
 set_source_files_properties(tags PROPERTIES GENERATED true)
 add_custom_target(engine3tags

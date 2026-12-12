@@ -12,6 +12,7 @@
 #include "system/thread/ThreadLocal.h"
 
 #include <thread>
+#include <chrono>
 
 namespace sys {
   namespace lang {
@@ -81,11 +82,19 @@ namespace sys {
 		}
 	#else
 		static inline uint64 getMiliTime() {
-			return uint64(((float) clock() / (float) CLOCKS_PER_SEC) * 1000.f);
+			using namespace std::chrono;
+
+			auto now = system_clock::now().time_since_epoch();
+
+			return (uint64) duration_cast<milliseconds>(now).count();
 		}
 
 		static inline uint64 getMikroTime() {
-			return uint64(((double) clock() / (double) CLOCKS_PER_SEC) * 1000000.f);
+			using namespace std::chrono;
+
+			auto now = system_clock::now().time_since_epoch();
+
+			return (uint64) duration_cast<microseconds>(now).count();
 		}
 	#endif
 
