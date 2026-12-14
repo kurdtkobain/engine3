@@ -25,7 +25,7 @@ namespace engine {
 		Mutex blockMutex;
 		Condition waitCondition;
 
-		engine::db::berkeley::Transaction* transaction;
+		engine::db::Transaction* transaction;
 		Vector<UpdateModifiedObjectsThread*>* threads;
 		Vector<DistributedObject* >* objectsToDeleteFromRam;
 		int numberOfThreads;
@@ -40,7 +40,7 @@ namespace engine {
 
 		void shutdown();
 
-		void startWatch(engine::db::berkeley::Transaction* trans, Vector<UpdateModifiedObjectsThread*>* workers, int number, Vector<DistributedObject* >* objectsToCollect);
+		void startWatch(engine::db::Transaction* trans, Vector<UpdateModifiedObjectsThread*>* workers, int number, Vector<DistributedObject* >* objectsToCollect);
 
 		void commitData() NO_THREAD_SAFETY_ANALYSIS;
 

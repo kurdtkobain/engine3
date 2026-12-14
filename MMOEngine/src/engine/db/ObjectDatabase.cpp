@@ -194,7 +194,7 @@ int ObjectDatabase::getDataNoTx(uint64 objKey, ObjectInputStream* objectData, ui
 	return ret;
 }
 
-int ObjectDatabase::tryPutData(uint64 objKey, Stream* stream, engine::db::berkeley::Transaction* transaction) {
+int ObjectDatabase::tryPutData(uint64 objKey, Stream* stream, engine::db::Transaction* transaction) {
 	//Locker locker(&Environment::guard);
 
 	int ret = -1;
@@ -221,7 +221,7 @@ int ObjectDatabase::tryPutData(uint64 objKey, Stream* stream, engine::db::berkel
 	return ret;
 }
 
-int ObjectDatabase::tryDeleteData(uint64 objKey, engine::db::berkeley::Transaction* transaction) {
+int ObjectDatabase::tryDeleteData(uint64 objKey, engine::db::Transaction* transaction) {
 	//Locker locker(&Environment::guard);
 
 	int ret = -1;
@@ -234,7 +234,7 @@ int ObjectDatabase::tryDeleteData(uint64 objKey, engine::db::berkeley::Transacti
 	return ret;
 }
 
-int ObjectDatabase::putData(uint64 objKey, Stream* objectData, Object* obj, engine::db::berkeley::Transaction* masterTransaction) {
+int ObjectDatabase::putData(uint64 objKey, Stream* objectData, Object* obj, engine::db::Transaction* masterTransaction) {
 	ObjectDatabaseManager* databaseManager = ObjectDatabaseManager::instance();
 
 	CurrentTransaction* transaction = databaseManager->getCurrentTransaction();
@@ -251,7 +251,7 @@ int ObjectDatabase::putData(uint64 objKey, Stream* objectData, Object* obj, engi
 	return 0;
 }
 
-int ObjectDatabase::deleteData(uint64 objKey, engine::db::berkeley::Transaction* masterTransaction) {
+int ObjectDatabase::deleteData(uint64 objKey, engine::db::Transaction* masterTransaction) {
 	ObjectOutputStream* key = new ObjectOutputStream(8, 8);
 	TypeInfo<uint64>::toBinaryStream(&objKey, key);
 
@@ -291,7 +291,7 @@ bool ObjectDatabaseIterator::getNextKeyAndValue(uint64& key, ObjectInputStream* 
 }
 
 
-int ObjectDatabaseIterator::getNextKeyAndValueMultiple(berkeley::DatabaseEntry& data, uint32 lockMode) {
+int ObjectDatabaseIterator::getNextKeyAndValueMultiple(engine::db::DatabaseEntry& data, uint32 lockMode) {
 	int res = 0;
 
 	Locker locker(&Environment::guard);

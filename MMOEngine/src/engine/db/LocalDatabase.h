@@ -20,7 +20,7 @@
 
 #include "engine/log/Logger.h"
 
-#include "berkeley/BerkeleyDatabase.h"
+#include "DatabaseFacade.h"
 
 namespace engine {
  namespace db {
@@ -34,10 +34,10 @@ namespace engine {
 	 using AssociationBDBCallback = int(*) (DB*, const DBT*, const DBT*, DBT*);
 
  protected:
-	 ThreadLocal<engine::db::berkeley::BerkeleyDatabase*> objectsDatabase;
+	 ThreadLocal<engine::db::ObjectStoreDatabase*> objectsDatabase;
 	 LocalDatabase* parentDatabase = nullptr;
 
-	 engine::db::berkeley::Environment* environment = nullptr;
+	 engine::db::Environment* environment = nullptr;
 
 	 String databaseFileName;
 
@@ -58,7 +58,7 @@ namespace engine {
 
  protected:
 	 virtual void closeDatabase();
-	 virtual void openDatabase(const engine::db::berkeley::DatabaseConfig& dbConfig);
+	 virtual void openDatabase(const engine::db::DatabaseConfig& dbConfig);
 	 virtual void openDatabase();
 
 	 const static int CHUNK_SIZE = 16384;
@@ -66,7 +66,7 @@ namespace engine {
 	 LocalDatabase() {
 	 }
 
-	 void associateIndexTransactional(berkeley::BerkeleyDatabase* db, LocalDatabase* db2, AssociationBDBCallback callback);
+	 void associateIndexTransactional(engine::db::ObjectStoreDatabase* db, LocalDatabase* db2, AssociationBDBCallback callback);
 
  public:
 	 static int DEADLOCK_MAX_RETRIES;
@@ -74,21 +74,21 @@ namespace engine {
 	 LocalDatabase(engine::db::DatabaseManager* dbEnv, const String& dbFileName, bool compression, DatabaseType databaseType = LOCALDATABASE);
 	 virtual ~LocalDatabase();
 
-	 int getData(Stream* inputKey, ObjectInputStream* objectData, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED, bool compressed = false);
+	 int getData(Stream* inputKey, ObjectInputStream* objectData, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED, bool compressed = false);
 
 	 //incoming streams will be deleted
-	 int putData(Stream* inputKey, Stream* stream, engine::db::berkeley::Transaction* masterTransaction = nullptr);
-	 int deleteData(Stream* inputKey, engine::db::berkeley::Transaction* masterTransaction = nullptr);
+	 int putData(Stream* inputKey, Stream* stream, engine::db::Transaction* masterTransaction = nullptr);
+	 int deleteData(Stream* inputKey, engine::db::Transaction* masterTransaction = nullptr);
 
 	 //incoming streams wont be deleted
-	 int tryPutData(Stream* inputKey, Stream* stream, engine::db::berkeley::Transaction* transaction);
-	 int tryDeleteData(Stream* inputKey, engine::db::berkeley::Transaction* transaction);
+	 int tryPutData(Stream* inputKey, Stream* stream, engine::db::Transaction* transaction);
+	 int tryDeleteData(Stream* inputKey, engine::db::Transaction* transaction);
 
 	 int sync();
 
 	 int truncate();
 
-	 void compressDatabaseEntries(engine::db::berkeley::Transaction* transaction);
+	 void compressDatabaseEntries(engine::db::Transaction* transaction);
 
 	 void associate(LocalDatabase* secondaryDB, int (*callback)(DB *secondary,
 				     const DBT *key, const DBT *data, DBT *result));
@@ -114,7 +114,7 @@ namespace engine {
 
 	 void reloadParentAssociation();
 
-	 engine::db::berkeley::BerkeleyDatabase* getDatabaseHandle();
+	 engine::db::ObjectStoreDatabase* getDatabaseHandle();
 
 	 inline void getDatabaseName(String& name) const {
 	 	name = getDatabaseName();
@@ -136,31 +136,31 @@ namespace engine {
 
  class LocalDatabaseIterator : public Logger {
  protected:
-	 engine::db::berkeley::Cursor* cursor;
-	 engine::db::berkeley::BerkeleyDatabase* databaseHandle;
+	 engine::db::Cursor* cursor;
+	 engine::db::ObjectStoreDatabase* databaseHandle;
 
-	 engine::db::berkeley::DatabaseEntry key, data;
+	 engine::db::DatabaseEntry key, data;
 
 	 LocalDatabase* localDatabase;
 
  public:
-	 LocalDatabaseIterator(engine::db::berkeley::Transaction* transaction, LocalDatabase* database);
-	 LocalDatabaseIterator(LocalDatabase* database, const berkeley::CursorConfig& config = berkeley::CursorConfig::DEFAULT, bool useCurrentThreadTransaction = false);
-	 LocalDatabaseIterator(engine::db::berkeley::BerkeleyDatabase* databaseHandle);
+	 LocalDatabaseIterator(engine::db::Transaction* transaction, LocalDatabase* database);
+	 LocalDatabaseIterator(LocalDatabase* database, const engine::db::CursorConfig& config = engine::db::CursorConfig::DEFAULT, bool useCurrentThreadTransaction = false);
+	 LocalDatabaseIterator(engine::db::ObjectStoreDatabase* databaseHandle);
 	 ~LocalDatabaseIterator();
 
 	 void resetIterator();
 
-	 bool getNextKeyAndValue(ObjectInputStream* keyStream, ObjectInputStream* data, uint32 lockMode = berkeley::LockMode::READ_COMMITED, bool compressed = false);
-	 bool getNextValue(ObjectInputStream* data, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
-	 bool getNextKey(ObjectInputStream* key, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
+	 bool getNextKeyAndValue(ObjectInputStream* keyStream, ObjectInputStream* data, uint32 lockMode = engine::db::LockMode::READ_COMMITED, bool compressed = false);
+	 bool getNextValue(ObjectInputStream* data, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
+	 bool getNextKey(ObjectInputStream* key, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
 
-	 bool getPrevKey(ObjectInputStream* key, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
-	 bool getPrevKeyAndValue(ObjectInputStream* keyStream, ObjectInputStream* data, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
-	 bool getLastKey(ObjectInputStream* key, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
+	 bool getPrevKey(ObjectInputStream* key, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
+	 bool getPrevKeyAndValue(ObjectInputStream* keyStream, ObjectInputStream* data, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
+	 bool getLastKey(ObjectInputStream* key, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
 
-	 bool getSearchKey(ObjectOutputStream* key, ObjectInputStream* data, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
-	 bool getSearchKeyRange(ObjectInputStream* key, ObjectInputStream* data, uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED);
+	 bool getSearchKey(ObjectOutputStream* key, ObjectInputStream* data, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
+	 bool getSearchKeyRange(ObjectInputStream* key, ObjectInputStream* data, uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED);
 
 	 //data is freed
 	 int putCurrent(ObjectOutputStream* data);

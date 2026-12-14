@@ -16,7 +16,7 @@
 #include "ObjectDatabase.h"
 #include "IndexDatabase.h"
 
-#include "berkeley/Environment.h"
+#include "DatabaseFacade.h"
 
 //#define LASTOBJECTIDKEY 0xFFFFFFFFFFFFFFFF;
 
@@ -97,7 +97,7 @@ namespace engine {
 
 	class CurrentTransaction  {
 		Vector<UpdateObject> updateObjects;
-		engine::db::berkeley::Environment* databaseEnvironment;
+		engine::db::Environment* databaseEnvironment;
 
 
 		//stores a references for an object so we dont delete it in the transaction
@@ -106,7 +106,7 @@ namespace engine {
 		uint64 currentSize;
 
 	public:
-		CurrentTransaction(engine::db::berkeley::Environment* env) {
+		CurrentTransaction(engine::db::Environment* env) {
 			databaseEnvironment = env;
 			currentSize = 0;
 		}
@@ -147,13 +147,13 @@ namespace engine {
 
 	class DatabaseManager : public Logger, public Mutex, public Object {
 	protected:
-		engine::db::berkeley::Environment* databaseEnvironment = nullptr;
+		engine::db::Environment* databaseEnvironment = nullptr;
 
 		VectorMap<uint16, LocalDatabase*> databases;
 		VectorMap<String, uint16> nameDirectory;
 
 		ThreadLocal<CurrentTransaction*> localTransaction;
-		ThreadLocal<engine::db::berkeley::Transaction*> readLocalTransaction;
+		ThreadLocal<engine::db::Transaction*> readLocalTransaction;
 
 		LocalDatabase* databaseDirectory = nullptr;
 
@@ -208,14 +208,14 @@ namespace engine {
 
 		void getDatabaseName(uint16 tableID, String& name);
 
-		void commitLocalTransaction(engine::db::berkeley::Transaction* transaction = nullptr);
+		void commitLocalTransaction(engine::db::Transaction* transaction = nullptr);
 		void startLocalTransaction();
 		void abortLocalTransaction();
 
 		int failCheck();
 
-		engine::db::berkeley::Transaction* startTransaction(const engine::db::berkeley::TransactionConfig& config = berkeley::TransactionConfig::DEFAULT);
-		int commitTransaction(engine::db::berkeley::Transaction* transaction);
+		engine::db::Transaction* startTransaction(const engine::db::TransactionConfig& config = engine::db::TransactionConfig::DEFAULT);
+		int commitTransaction(engine::db::Transaction* transaction);
 		/**
 		 * Stores a references to an object while the transaction is alive
 		 * References will be released when the local transaction is commited
@@ -223,16 +223,16 @@ namespace engine {
 		void addTemporaryObject(Object* object);
 
 		CurrentTransaction* getCurrentTransaction();
-		engine::db::berkeley::Transaction* getReadLocalTransaction(bool abortPrevious = false);
+		engine::db::Transaction* getReadLocalTransaction(bool abortPrevious = false);
 
 		void updateLastUsedObjectID(uint64 id);
 		uint64 getLastUsedObjectID();
 
 		void updateCurrentVersion(uint64 version);
 
-		int compressDatabase(const String& name, engine::db::berkeley::Transaction* transaction);
+		int compressDatabase(const String& name, engine::db::Transaction* transaction);
 
-		void setManagedObjectsWithHashCodeMembersFlag(engine::db::berkeley::Transaction* transaction);
+		void setManagedObjectsWithHashCodeMembersFlag(engine::db::Transaction* transaction);
 		void convertDatabasesToHashCodeMembers();
 
 		inline uint64 getCurrentVersion() const {
@@ -261,7 +261,7 @@ namespace engine {
 			return databases.size();
 		}
 
-		inline engine::db::berkeley::Environment* getBerkeleyEnvironment() const {
+		inline engine::db::Environment* getBerkeleyEnvironment() const {
 			return databaseEnvironment;
 		}
 

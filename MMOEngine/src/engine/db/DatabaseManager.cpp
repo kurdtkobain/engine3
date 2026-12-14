@@ -407,7 +407,7 @@ IndexDatabase* DatabaseManager::loadIndexDatabase(const String& name, bool creat
 	return dynamic_cast<IndexDatabase*>(instantiateDatabase(name, create, uniqueID, LocalDatabase::DatabaseType::INDEXDATABASE, compression));
 }
 
-engine::db::berkeley::Transaction* DatabaseManager::getReadLocalTransaction(bool abortPrevious) {
+engine::db::Transaction* DatabaseManager::getReadLocalTransaction(bool abortPrevious) {
 	if (!loaded)
 		return nullptr;
 
@@ -499,13 +499,13 @@ void DatabaseManager::abortLocalTransaction() {
 	updateObjects->removeAll();
 }
 
-engine::db::berkeley::Transaction* DatabaseManager::startTransaction(const engine::db::berkeley::TransactionConfig& config) {
+engine::db::Transaction* DatabaseManager::startTransaction(const engine::db::TransactionConfig& config) {
 	Transaction* transaction = databaseEnvironment->beginTransaction(nullptr, config);
 
 	return transaction;
 }
 
-int DatabaseManager::commitTransaction(engine::db::berkeley::Transaction* transaction) {
+int DatabaseManager::commitTransaction(engine::db::Transaction* transaction) {
 	int commitRet;
 
 	/*if ((commitRet = transaction->commitNoSync()) != 0) {
@@ -521,7 +521,7 @@ int DatabaseManager::commitTransaction(engine::db::berkeley::Transaction* transa
 	return commitRet;
 }
 
-void DatabaseManager::commitLocalTransaction(engine::db::berkeley::Transaction* masterTransaction) {
+void DatabaseManager::commitLocalTransaction(engine::db::Transaction* masterTransaction) {
 	debug() << "commiting local transaction";
 
 	if (!loaded)
@@ -716,7 +716,7 @@ void DatabaseManager::updateCurrentVersion(uint64 version) {
 	databaseDirectory->putData(stream, idData);
 }
 
-void DatabaseManager::setManagedObjectsWithHashCodeMembersFlag(engine::db::berkeley::Transaction* transaction) {
+void DatabaseManager::setManagedObjectsWithHashCodeMembersFlag(engine::db::Transaction* transaction) {
 	if (managedObjectsWithHashCodeMembers)
 		return;
 
@@ -735,7 +735,7 @@ void DatabaseManager::setManagedObjectsWithHashCodeMembersFlag(engine::db::berke
 	managedObjectsWithHashCodeMembers = true;
 }
 
-int DatabaseManager::compressDatabase(const String& name, engine::db::berkeley::Transaction* transaction) {
+int DatabaseManager::compressDatabase(const String& name, engine::db::Transaction* transaction) {
 	String unconstName = name;
 
 	uint16 id = nameDirectory.get(name);

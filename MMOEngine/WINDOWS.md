@@ -31,6 +31,10 @@ Use `windows-clang-cl-debug` for a debug build.
 ## Notes
 
 - Lua is pinned to 5.3 in `vcpkg.json` (the code targets the Lua 5.3 API).
+- Berkeley DB 5.3.28 is downloaded from Oracle and built from source at
+  configure time (`build/cmake/Modules/BerkeleyDB53.cmake`), matching the
+  Berkeley DB version used on Linux so database environments are compatible
+  between platforms.
 - The concurrent queues use Boost.Lockfree by default. Configure with
   `-DUSE_MOODYCAMEL_QUEUE=ON` (or use the `windows-clang-cl-moodycamel`
   preset) to use the vendored moodycamel queue instead, which removes the

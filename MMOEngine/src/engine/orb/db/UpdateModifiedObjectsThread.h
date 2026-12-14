@@ -36,7 +36,7 @@ namespace engine {
 		AtomicBoolean waitingToStart;
 		AtomicBoolean loadedDBHandles;
 
-		engine::db::berkeley::Transaction* transaction;
+		engine::db::Transaction* transaction;
 
 		int cpu;
 
@@ -56,7 +56,7 @@ namespace engine {
 			this->objectsToDelete = objectsToDelete;
 		}
 
-		inline void setTransaction(engine::db::berkeley::Transaction* trans) {
+		inline void setTransaction(engine::db::Transaction* trans) {
 			transaction = trans;
 		}
 

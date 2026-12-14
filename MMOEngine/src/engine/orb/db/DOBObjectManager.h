@@ -148,15 +148,15 @@ namespace engine {
 		UpdateModifiedObjectsThread* createUpdateModifiedObjectsThread();
 
 		void dispatchUpdateModifiedObjectsThread(int& currentThread, int& lastThreadCount,
-				int& objectsToUpdateCount, engine::db::berkeley::Transaction* transaction,
+				int& objectsToUpdateCount, engine::db::Transaction* transaction,
 				ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>* objectsToDelete, int flags);
 
 		int executeUpdateThreads(ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>* objectsToDelete,
-				ArrayList<DistributedObject* >* objectsToDeleteFromRAM, engine::db::berkeley::Transaction* transaction, int flags);
+				ArrayList<DistributedObject* >* objectsToDeleteFromRAM, engine::db::Transaction* transaction, int flags);
 
-		int executeDeltaUpdateThreads(UpdateCollection& updateObjects, engine::db::berkeley::Transaction* transaction, int flags);
+		int executeDeltaUpdateThreads(UpdateCollection& updateObjects, engine::db::Transaction* transaction, int flags);
 
-		int runObjectsMarkedForUpdate(engine::db::berkeley::Transaction* transaction,
+		int runObjectsMarkedForUpdate(engine::db::Transaction* transaction,
 				ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>& objectsToDelete,
 				ArrayList<DistributedObject* >& objectsToDeleteFromRAM, VectorMap<String, int>* inRamClassCount, int flags);
 

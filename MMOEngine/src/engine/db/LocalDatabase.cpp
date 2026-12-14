@@ -26,7 +26,7 @@ namespace LD3Ns {
 		shutdown = true;
 
 		if (value) {
-			delete reinterpret_cast<engine::db::berkeley::BerkeleyDatabase*>(value);
+			delete reinterpret_cast<engine::db::ObjectStoreDatabase*>(value);
 		}
 	}
 }
@@ -84,7 +84,7 @@ void LocalDatabase::associateIndexTransactional(BerkeleyDatabase* db, LocalDatab
 	fatal(transaction->commit() == 0) << "could not commit transaction to associate secondary index";
 }
 
-engine::db::berkeley::BerkeleyDatabase* LocalDatabase::getDatabaseHandle() {
+engine::db::ObjectStoreDatabase* LocalDatabase::getDatabaseHandle() {
 	auto db = objectsDatabase.get();
 
 	if (db == nullptr) {
@@ -130,7 +130,7 @@ void LocalDatabase::openDatabase() {
 		  DB_UNKNOWN=5
 		  } DBTYPE;*/
 
-		config.setType(static_cast<DBTYPE>(Core::getIntProperty("BerkeleyDB.type", static_cast<int>(berkeley::DatabaseType::HASH))));
+		config.setType(static_cast<DBTYPE>(Core::getIntProperty("BerkeleyDB.type", static_cast<int>(engine::db::DatabaseFileType::HASH))));
 		static const bool mvcc = Core::getIntProperty("BerkeleyDB.MVCC", 0);
 		config.setReadUncommited(!mvcc);
 		config.setMultiVersionConcurrencyControl(mvcc);
@@ -387,7 +387,7 @@ int LocalDatabase::getData(Stream* inputKey, ObjectInputStream* objectData, uint
 }
 
 //stream will be deleted
-int LocalDatabase::putData(Stream* inputKey, Stream* stream, engine::db::berkeley::Transaction* masterTransaction) {
+int LocalDatabase::putData(Stream* inputKey, Stream* stream, engine::db::Transaction* masterTransaction) {
 	ObjectDatabaseManager* databaseManager = ObjectDatabaseManager::instance();
 
 	CurrentTransaction* transaction = databaseManager->getCurrentTransaction();
@@ -401,7 +401,7 @@ int LocalDatabase::putData(Stream* inputKey, Stream* stream, engine::db::berkele
 	return 0;
 }
 
-int LocalDatabase::deleteData(Stream* inputKey, engine::db::berkeley::Transaction* masterTransaction) {
+int LocalDatabase::deleteData(Stream* inputKey, engine::db::Transaction* masterTransaction) {
 	ObjectDatabaseManager* databaseManager = ObjectDatabaseManager::instance();
 
 	CurrentTransaction* transaction = databaseManager->getCurrentTransaction();
@@ -419,7 +419,7 @@ int LocalDatabase::deleteData(Stream* inputKey, engine::db::berkeley::Transactio
 	return 0;
 }
 
-void LocalDatabase::compressDatabaseEntries(engine::db::berkeley::Transaction* transaction) {
+void LocalDatabase::compressDatabaseEntries(engine::db::Transaction* transaction) {
 	if (compression)
 		return;
 
@@ -453,7 +453,7 @@ void LocalDatabase::compressDatabaseEntries(engine::db::berkeley::Transaction* t
 	compression = true;
 }
 
-int LocalDatabase::tryPutData(Stream* inputKey, Stream* stream, engine::db::berkeley::Transaction* transaction) {
+int LocalDatabase::tryPutData(Stream* inputKey, Stream* stream, engine::db::Transaction* transaction) {
 	//Locker locker(&Environment::guard);
 
 	int ret = -1;
@@ -478,7 +478,7 @@ int LocalDatabase::tryPutData(Stream* inputKey, Stream* stream, engine::db::berk
 	return ret;
 }
 
-int LocalDatabase::tryDeleteData(Stream* inputKey, engine::db::berkeley::Transaction* transaction) {
+int LocalDatabase::tryDeleteData(Stream* inputKey, engine::db::Transaction* transaction) {
 	int ret = -1;
 
 	DatabaseEntry key;
@@ -516,7 +516,7 @@ void LocalDatabase::associate(LocalDatabase* secondaryDB, int (*callback)(DB *se
 	}
 }
 
-LocalDatabaseIterator::LocalDatabaseIterator(engine::db::berkeley::Transaction* transaction, LocalDatabase* database)
+LocalDatabaseIterator::LocalDatabaseIterator(engine::db::Transaction* transaction, LocalDatabase* database)
 	: Logger("LocalDatabaseIterator") {
 
 	Locker locker(&Environment::guard);
@@ -531,7 +531,7 @@ LocalDatabaseIterator::LocalDatabaseIterator(engine::db::berkeley::Transaction* 
 	key.setReuseBuffer(true);
 }
 
-LocalDatabaseIterator::LocalDatabaseIterator(LocalDatabase* database, const berkeley::CursorConfig& config, bool useCurrentThreadTransaction)
+LocalDatabaseIterator::LocalDatabaseIterator(LocalDatabase* database, const engine::db::CursorConfig& config, bool useCurrentThreadTransaction)
 	: Logger("LocalDatabaseIterator") {
 
 	Locker locker(&Environment::guard);

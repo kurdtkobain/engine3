@@ -453,7 +453,7 @@ void DOBObjectManager::updateModifiedObjectsToDatabase(int flags) {
 
 	objectUpdateInProgress = true;
 
-	engine::db::berkeley::Transaction* transaction = nullptr;
+	engine::db::Transaction* transaction = nullptr;
 
 	if (rootBroker) {
 		databaseManager->updateLastUsedObjectID(getNextFreeObjectID());
@@ -805,7 +805,7 @@ void DOBObjectManager::dispatchDumpTask(const String& queueName, const String& b
 }
 
 int DOBObjectManager::executeUpdateThreads(ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>* objectsToDelete,
-		ArrayList<DistributedObject* >* objectsToDeleteFromRAM, engine::db::berkeley::Transaction* transaction, int flags) {
+		ArrayList<DistributedObject* >* objectsToDeleteFromRAM, engine::db::Transaction* transaction, int flags) {
 	totalUpdatedObjects = 0;
 	totalActuallyChangedObjects = 0;
 	//commitedObjects.removeAll(localObjectDirectory.getSize(), 1000);
@@ -891,7 +891,7 @@ int DOBObjectManager::executeUpdateThreads(ArrayList<DistributedObject*>* object
 	return numberOfThreads;
 }
 
-int DOBObjectManager::executeDeltaUpdateThreads(UpdateCollection& updateObjects, engine::db::berkeley::Transaction* transaction, int flags) {
+int DOBObjectManager::executeDeltaUpdateThreads(UpdateCollection& updateObjects, engine::db::Transaction* transaction, int flags) {
 	totalUpdatedObjects = 0;
 	totalActuallyChangedObjects = 0;
 	commitedObjects.objects.clear();
@@ -925,7 +925,7 @@ int DOBObjectManager::executeDeltaUpdateThreads(UpdateCollection& updateObjects,
 }
 
 void DOBObjectManager::dispatchUpdateModifiedObjectsThread(int& currentThread, int& lastThreadCount,
-		int& objectsToUpdateCount, engine::db::berkeley::Transaction* transaction,
+		int& objectsToUpdateCount, engine::db::Transaction* transaction,
 		ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>* objectsToDelete, int flags) {
 	int threadIndex = currentThread++;
 
@@ -961,7 +961,7 @@ void DOBObjectManager::SynchronizedCommitedObjects::put(DistributedObject* obj) 
 	objects.emplace(obj);
 }
 
-int DOBObjectManager::runObjectsMarkedForUpdate(engine::db::berkeley::Transaction* transaction,
+int DOBObjectManager::runObjectsMarkedForUpdate(engine::db::Transaction* transaction,
 		ArrayList<DistributedObject*>* objectsToUpdate, ArrayList<DistributedObject*>& objectsToDelete,
 		ArrayList<DistributedObject* >& objectsToDeleteFromRAM, VectorMap<String, int>* inRamClassCount, int flags) {
 

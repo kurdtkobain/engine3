@@ -12,7 +12,7 @@
 
 #include "engine/log/Logger.h"
 
-#include "berkeley/BerkeleyDatabase.h"
+#include "DatabaseFacade.h"
 
 #include "ObjectDatabase.h"
 
@@ -36,23 +36,23 @@ namespace engine {
 
 	class IndexDatabaseIterator : public LocalDatabaseIterator {
 	public:
-		IndexDatabaseIterator(engine::db::berkeley::Transaction* transaction, LocalDatabase* database)
+		IndexDatabaseIterator(engine::db::Transaction* transaction, LocalDatabase* database)
 			: LocalDatabaseIterator(transaction, database) {
 		}
 
-		IndexDatabaseIterator(IndexDatabase* database, const berkeley::CursorConfig& config = berkeley::CursorConfig::DEFAULT, bool useCurrentThreadTransaction = false)
+		IndexDatabaseIterator(IndexDatabase* database, const engine::db::CursorConfig& config = engine::db::CursorConfig::DEFAULT, bool useCurrentThreadTransaction = false)
 			: LocalDatabaseIterator(database, config, useCurrentThreadTransaction) {
 		}
 
-		IndexDatabaseIterator(engine::db::berkeley::BerkeleyDatabase* databaseHandle)
+		IndexDatabaseIterator(engine::db::ObjectStoreDatabase* databaseHandle)
 			: LocalDatabaseIterator(databaseHandle) {
 		}
 
 		bool setKeyAndGetValue(uint64 key, uint64& primaryKey, ObjectInputStream* data,
-				uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED, bool compressed = false);
+				uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED, bool compressed = false);
 
 		bool getNextKeyAndValue(uint64 key, uint64& primaryKey, ObjectInputStream* data,
-				uint32 lockMode = berkeley::LockMode::READ_UNCOMMITED, bool compressed = false);
+				uint32 lockMode = engine::db::LockMode::READ_UNCOMMITED, bool compressed = false);
 	};
 
   }
